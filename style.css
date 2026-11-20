@@ -1,0 +1,64 @@
+/* DPC Palette: one row per meaning; a highlighter swatch and a note swatch. */
+.dpc-palette {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	padding: 3px 0;
+}
+
+.dpc-palette-row {
+	display: grid;
+	grid-template-columns: 1fr 34px 34px;
+	align-items: center;
+	gap: 8px;
+}
+
+.dpc-palette-label {
+	font-size: 13px;
+}
+
+.dpc-palette-btn {
+	appearance: none;
+	height: 21px;
+	margin: 0;
+	padding: 0;
+	border-radius: 4px;
+	cursor: pointer;
+	border: 1px solid color-mix(in srgb, var(--dpc-colour) 70%, black);
+}
+
+/* The highlighter: a solid stroke of the colour. */
+.dpc-palette-highlight {
+	background: var(--dpc-colour);
+}
+
+/* The note: the colour as an outline round a note glyph. */
+.dpc-palette-note {
+	background: color-mix(in srgb, var(--dpc-colour) 18%, transparent);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.dpc-palette-note svg {
+	width: 13px;
+	height: 13px;
+	fill: none;
+	stroke: color-mix(in srgb, var(--dpc-colour) 75%, black);
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+}
+
+.dpc-palette-btn:hover {
+	filter: brightness(0.94);
+}
+
+.dpc-palette-btn:focus-visible {
+	outline: 2px solid var(--color-accent, #474ba0);
+	outline-offset: 1px;
+}
+
+.dpc-palette-btn[aria-pressed="true"] {
+	outline: 2px solid var(--fill-primary, #34282c);
+	outline-offset: 1px;
+}

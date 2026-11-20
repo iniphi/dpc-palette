@@ -1,0 +1,14 @@
+{
+	"manifest_version": 2,
+	"name": "DPC Palette",
+	"version": "0.2.1",
+	"description": "A reading colour code in the Zotero reader: a side-pane palette, named buttons (keys 1-7) in the selection popup, and an instant tap on the desk watcher when a waking colour is used.",
+	"applications": {
+		"zotero": {
+			"id": "dpc-palette@iniphi.co.uk",
+			"update_url": "https://raw.githubusercontent.com/iniphi/dpc-palette/main/updates.json",
+			"strict_min_version": "7.0",
+			"strict_max_version": "10.*"
+		}
+	}
+}
