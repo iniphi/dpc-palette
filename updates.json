@@ -3,9 +3,9 @@
     "dpc-palette@iniphi.co.uk": {
       "updates": [
         {
-          "version": "0.3.0",
-          "update_link": "https://github.com/iniphi/dpc-palette/releases/download/v0.3.0/dpc-palette-0.3.0.xpi",
-          "update_hash": "sha256:baf4772a823fea63baea65d49d5b9c3067175ea16d10e154751541c4ea5b8b8f",
+          "version": "0.3.1",
+          "update_link": "https://github.com/iniphi/dpc-palette/releases/download/v0.3.1/dpc-palette-0.3.1.xpi",
+          "update_hash": "sha256:b1240e18a9c77b28d9befe9cf087baea46b39b13d1ca353dbdb2a6a41b1453df",
           "applications": {
             "zotero": {
               "strict_min_version": "7.0"

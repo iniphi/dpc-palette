@@ -28,6 +28,9 @@ DPCReader = {
 		Zotero.Reader.registerEventListener("renderTextSelectionPopup", this.popupHandler, this.id);
 		this.toolbarHandler = (event) => this.renderToolbar(event);
 		Zotero.Reader.registerEventListener("renderToolbar", this.toolbarHandler, this.id);
+		// renderToolbar fires only when a reader's toolbar mounts, so a tab restored at
+		// startup or open while the add-on updates would never get the button.
+		this.addToOpenReaders();
 		this.observerID = Zotero.Notifier.registerObserver(
 			{ notify: (event, type, ids) => this.notify(event, type, ids) },
 			["item"],
@@ -44,6 +47,7 @@ DPCReader = {
 			Zotero.Reader.unregisterEventListener("renderToolbar", this.toolbarHandler);
 		}
 		this.toolbarHandler = null;
+		this.removeFromOpenReaders();
 		if (this.observerID) Zotero.Notifier.unregisterObserver(this.observerID);
 		this.observerID = null;
 		for (const [win, handler] of this.keyHandlers) {
@@ -126,6 +130,49 @@ DPCReader = {
 		});
 		b.addEventListener("click", () => this.finish(reader, b));
 		append(b);
+	},
+
+	// Readers open before register(): their toolbar already rendered its custom sections,
+	// so add ours the way Zotero would (a div.section in the toolbar's .custom-sections).
+	// When React re-renders the toolbar it rebuilds the sections through renderToolbar,
+	// so this never duplicates. Zotero.Reader._readers is not public API: any failure is
+	// logged and the reopen-the-tab path still works.
+	openReaderDocs() {
+		const docs = [];
+		for (const reader of Zotero.Reader._readers || []) {
+			const win = reader && reader._iframeWindow;
+			if (win && win.document) docs.push([reader, win.document]);
+		}
+		return docs;
+	},
+
+	addToOpenReaders() {
+		try {
+			for (const [reader, doc] of this.openReaderDocs()) {
+				const host = doc.querySelector(".toolbar .end > .custom-sections");
+				if (!host || doc.querySelector(".dpc-finish")) continue;
+				const section = doc.createElement("div");
+				section.className = "section";
+				this.renderToolbar({ reader, doc, append: (...els) => section.append(...els) });
+				host.append(section);
+			}
+		} catch (e) {
+			Zotero.logError(e);
+		}
+	},
+
+	removeFromOpenReaders() {
+		try {
+			for (const [, doc] of this.openReaderDocs()) {
+				for (const button of doc.querySelectorAll(".dpc-finish")) {
+					const section = button.parentNode;
+					if (section && section.className === "section") section.remove();
+					else button.remove();
+				}
+			}
+		} catch (e) {
+			Zotero.logError(e);
+		}
 	},
 
 	async label(id) {
