@@ -61,6 +61,16 @@ var DPCLogic = (function () {
 		};
 	}
 
+	// The Finish button (DPC v2 slice 8): the desk watcher exits on it with
+	// {"event": "finish", "item_key", "title"}, as it does on a wake. Null without an item key.
+	function finishPayload({ itemKey, title, now }) {
+		if (typeof itemKey !== "string" || !itemKey) return null;
+		const out = { event: "finish", item_key: itemKey,
+			at: (now instanceof Date ? now : new Date()).toISOString() };
+		if (typeof title === "string" && title.trim()) out.title = title.trim();
+		return out;
+	}
+
 	function eventURL(port) {
 		const p = Number.isInteger(port) && port > 0 && port < 65536 ? port : DEFAULT_PORT;
 		return `http://127.0.0.1:${p}/dpc/event`;
@@ -85,7 +95,7 @@ var DPCLogic = (function () {
 	}
 
 	return { DEFAULT_PORT, PORT_PREF, norm, wakes, nameFor, rowForKey, eventFor, buildPayload,
-		eventURL, highlightFrom, isPlainDigit };
+		finishPayload, eventURL, highlightFrom, isPlainDigit };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = DPCLogic;

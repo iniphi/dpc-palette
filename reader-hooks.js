@@ -26,6 +26,8 @@ DPCReader = {
 	register() {
 		this.popupHandler = (event) => this.renderPopup(event);
 		Zotero.Reader.registerEventListener("renderTextSelectionPopup", this.popupHandler, this.id);
+		this.toolbarHandler = (event) => this.renderToolbar(event);
+		Zotero.Reader.registerEventListener("renderToolbar", this.toolbarHandler, this.id);
 		this.observerID = Zotero.Notifier.registerObserver(
 			{ notify: (event, type, ids) => this.notify(event, type, ids) },
 			["item"],
@@ -38,6 +40,10 @@ DPCReader = {
 			Zotero.Reader.unregisterEventListener("renderTextSelectionPopup", this.popupHandler);
 		}
 		this.popupHandler = null;
+		if (this.toolbarHandler) {
+			Zotero.Reader.unregisterEventListener("renderToolbar", this.toolbarHandler);
+		}
+		this.toolbarHandler = null;
 		if (this.observerID) Zotero.Notifier.unregisterObserver(this.observerID);
 		this.observerID = null;
 		for (const [win, handler] of this.keyHandlers) {
@@ -103,6 +109,48 @@ DPCReader = {
 		};
 		win.addEventListener("keydown", handler, true);
 		this.keyHandlers.push([win, handler]);
+	},
+
+	// ---- the Finish button ---------------------------------------------------
+
+	// One button in the reader's toolbar: the paper is finished. It POSTs the same local
+	// endpoint the wake uses; the desk watcher exits with {"event": "finish"} and the
+	// companion runs dpc.finish on the item (DPC v2 slice 8).
+	renderToolbar({ reader, doc, append }) {
+		const b = doc.createElement("button");
+		b.className = "toolbar-button dpc-finish";
+		b.textContent = "Finish paper";
+		b.title = "Finish paper: tell the reading companion this paper is read";
+		this.label("dpc-finish-paper").then((text) => {
+			if (text) b.textContent = text;
+		});
+		b.addEventListener("click", () => this.finish(reader, b));
+		append(b);
+	},
+
+	async label(id) {
+		try {
+			return await Zotero.getMainWindow().document.l10n.formatValue(id);
+		} catch (e) {
+			return null;
+		}
+	},
+
+	finish(reader, button) {
+		try {
+			const att = Zotero.Items.get(reader.itemID);
+			const parent = att && att.parentItem ? att.parentItem : att;
+			const payload = DPCLogic.finishPayload({
+				itemKey: parent ? parent.key : null,
+				title: parent ? parent.getField("title") : null,
+				now: new Date(),
+			});
+			if (!payload) return;
+			this.post(payload);
+			if (button) button.setAttribute("aria-pressed", "true");
+		} catch (e) {
+			Zotero.logError(e);
+		}
 	},
 
 	// ---- tell the desk watcher ---------------------------------------------
