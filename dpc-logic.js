@@ -94,8 +94,64 @@ var DPCLogic = (function () {
 		return /^[1-9]$/.test(ev.key || "");
 	}
 
+	// Reading priority (0.4.0): one `priority: N` line (N 1-5) in an item's Extra field.
+	// Lines split on "\n" only, so a "\r" stays at the end of its line. Case matters.
+	const PRIORITY_LINE = /^priority:\s*([1-5])\s*$/;
+	const PRIORITY_LABELS = ["1 Essential", "2 Important", "3 Good context", "4 Not necessary", "5 Background"];
+
+	function extraText(extra) {
+		return extra === null || extra === undefined ? "" : String(extra);
+	}
+
+	// The priority 1-5 from the first matching line, or null.
+	function priorityOf(extra) {
+		for (const line of extraText(extra).split("\n")) {
+			const m = PRIORITY_LINE.exec(line);
+			if (m) return Number(m[1]);
+		}
+		return null;
+	}
+
+	// Extra with its priority line set to n: the first matching line is replaced in place
+	// (keeping a trailing "\r"), any later matching line removed, every other line untouched.
+	function setPriority(extra, n) {
+		if (!Number.isInteger(n) || n < 1 || n > 5) throw new RangeError(`priority must be an integer 1-5, not ${n}`);
+		const text = extraText(extra);
+		const line = `priority: ${n}`;
+		const lines = text.split("\n");
+		const first = lines.findIndex((l) => PRIORITY_LINE.test(l));
+		if (first === -1) {
+			if (text === "") return line;
+			return text.endsWith("\n") ? `${text}${line}\n` : `${text}\n${line}`;
+		}
+		const out = [];
+		lines.forEach((l, i) => {
+			if (i === first) out.push(l.endsWith("\r") ? `${line}\r` : line);
+			else if (!PRIORITY_LINE.test(l)) out.push(l);
+		});
+		return out.join("\n");
+	}
+
+	// Extra without any priority line. A removed line takes its own following "\n", or the
+	// one before it when it is the last line, so clearPriority(setPriority(x, n)) === x.
+	function clearPriority(extra) {
+		return extraText(extra).split("\n").filter((l) => !PRIORITY_LINE.test(l)).join("\n");
+	}
+
+	function priorityLabel(n) {
+		return Number.isInteger(n) && n >= 1 && n <= 5 ? PRIORITY_LABELS[n - 1] : "";
+	}
+
+	// The column's sort key: "1".."5" for a set priority, "9" for none, so an ascending
+	// string sort puts 1 first and no priority last.
+	function prioritySortKey(extra) {
+		const p = priorityOf(extra);
+		return p === null ? "9" : String(p);
+	}
+
 	return { DEFAULT_PORT, PORT_PREF, norm, wakes, nameFor, rowForKey, eventFor, buildPayload,
-		finishPayload, eventURL, highlightFrom, isPlainDigit };
+		finishPayload, eventURL, highlightFrom, isPlainDigit,
+		priorityOf, setPriority, clearPriority, priorityLabel, prioritySortKey };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = DPCLogic;

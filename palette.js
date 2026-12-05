@@ -17,6 +17,8 @@ DPCPalette = {
 	version: null,
 	rootURI: null,
 	paneID: null,
+	priorityColumnKey: null, // the dataKey registerColumn returned
+	priorityMenuID: null, // the id registerMenu returned
 	active: null, // "highlight|#ff6666" for the button last switched on
 
 	init({ id, version, rootURI }) {
@@ -38,9 +40,83 @@ DPCPalette = {
 			onRender: ({ doc, body }) => this.render(doc, body),
 		});
 		if (!this.paneID) Zotero.debug("DPC Palette: registerSection refused the pane");
+		this.registerPriorityColumn();
+		this.registerPriorityMenu();
+	},
+
+	// Reading priority (0.4.0): a sortable Priority column in the item list, read from one
+	// `priority: N` line in the item's Extra (dpc-logic.js holds the rules).
+	registerPriorityColumn() {
+		const key = Zotero.ItemTreeManager.registerColumn({
+			dataKey: "dpc-priority",
+			label: "Priority",
+			pluginID: this.id,
+			dataProvider: (item) => DPCLogic.prioritySortKey(item.isRegularItem() ? item.getField("extra") : ""),
+			renderCell: (index, data, column, isFirstColumn, doc) => {
+				const span = doc.createElement("span");
+				span.className = `cell ${column.className}`;
+				span.textContent = DPCLogic.priorityLabel(data === "9" ? null : Number(data));
+				return span;
+			},
+			zoteroPersist: ["width", "hidden", "sortDirection"],
+		});
+		this.priorityColumnKey = key || null;
+		if (!key) Zotero.debug("DPC Palette: registerColumn refused the Priority column");
+	},
+
+	// The items' right-click menu: Priority > 1-5 or Clear. MenuManager arrived with Zotero 8.
+	registerPriorityMenu() {
+		if (!Zotero.MenuManager || typeof Zotero.MenuManager.registerMenu !== "function") {
+			Zotero.debug("DPC Palette: no MenuManager (Zotero 7), so no Priority menu; the column still shows");
+			return;
+		}
+		const id = Zotero.MenuManager.registerMenu({
+			menuID: "dpc-priority-menu",
+			pluginID: this.id,
+			target: "main/library/item",
+			menus: [{
+				menuType: "submenu",
+				l10nID: "dpc-priority-menu",
+				menus: [
+					{ menuType: "menuitem", l10nID: "dpc-priority-1", onCommand: (event, context) => this.applyPriority(context, 1) },
+					{ menuType: "menuitem", l10nID: "dpc-priority-2", onCommand: (event, context) => this.applyPriority(context, 2) },
+					{ menuType: "menuitem", l10nID: "dpc-priority-3", onCommand: (event, context) => this.applyPriority(context, 3) },
+					{ menuType: "menuitem", l10nID: "dpc-priority-4", onCommand: (event, context) => this.applyPriority(context, 4) },
+					{ menuType: "menuitem", l10nID: "dpc-priority-5", onCommand: (event, context) => this.applyPriority(context, 5) },
+					{ menuType: "separator" },
+					{ menuType: "menuitem", l10nID: "dpc-priority-clear", onCommand: (event, context) => this.applyPriority(context, null) },
+				],
+			}],
+		});
+		this.priorityMenuID = id || null;
+		if (!id) Zotero.debug("DPC Palette: registerMenu refused the Priority menu");
+	},
+
+	// Set (n 1-5) or clear (n null) the priority on each selected regular item, one at a
+	// time; notes and attachments are skipped, and an item whose Extra would not change is not saved.
+	async applyPriority(context, n) {
+		const items = (context && context.items) || [];
+		for (const item of items) {
+			if (!item || typeof item.isRegularItem !== "function" || !item.isRegularItem()) continue;
+			const before = item.getField("extra") || "";
+			const after = n === null ? DPCLogic.clearPriority(before) : DPCLogic.setPriority(before, n);
+			if (after === before) continue;
+			try {
+				item.setField("extra", after);
+				await item.saveTx();
+			} catch (e) {
+				Zotero.logError(e);
+			}
+		}
 	},
 
 	unregister() {
+		if (this.priorityMenuID) Zotero.MenuManager.unregisterMenu(this.priorityMenuID);
+		this.priorityMenuID = null;
+		if (this.priorityColumnKey && Zotero.ItemTreeManager.unregisterColumn(this.priorityColumnKey) === false) {
+			Zotero.debug("DPC Palette: unregisterColumn did not find the Priority column");
+		}
+		this.priorityColumnKey = null;
 		if (this.paneID) Zotero.ItemPaneManager.unregisterSection(this.paneID);
 		this.paneID = null;
 	},

@@ -1,7 +1,7 @@
 {
 	"manifest_version": 2,
 	"name": "DPC Palette",
-	"version": "0.3.1",
+	"version": "0.4.0",
 	"description": "A reading colour code in the Zotero reader: a side-pane palette, named buttons (keys 1-7) in the selection popup, and an instant tap on the desk watcher when a waking colour is used.",
 	"applications": {
 		"zotero": {
