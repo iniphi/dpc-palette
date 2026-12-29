@@ -124,13 +124,14 @@ DPCPalette = {
 
 	addToWindow(window) {
 		const doc = window.document;
-		if (!doc.getElementById("dpc-palette-stylesheet")) {
-			const link = doc.createElementNS(this.HTML_NS, "link");
-			link.id = "dpc-palette-stylesheet";
-			link.rel = "stylesheet";
-			link.href = this.rootURI + "style.css";
-			doc.documentElement.appendChild(link);
-		}
+		// Zotero keeps a stylesheet by its address, so an update at the same address went on
+		// showing the last version's rules (0.5.0). The version in the address makes it new.
+		doc.getElementById("dpc-palette-stylesheet")?.remove();
+		const link = doc.createElementNS(this.HTML_NS, "link");
+		link.id = "dpc-palette-stylesheet";
+		link.rel = "stylesheet";
+		link.href = `${this.rootURI}style.css?v=${this.version}`;
+		doc.documentElement.appendChild(link);
 		window.MozXULElement.insertFTLIfNeeded("dpc-palette.ftl");
 	},
 
@@ -189,6 +190,9 @@ DPCPalette = {
 	glyph(doc, d) {
 		const svg = doc.createElementNS(this.SVG_NS, "svg");
 		svg.setAttribute("viewBox", "0 0 16 16");
+		svg.setAttribute("width", "14");
+		svg.setAttribute("height", "14");
+		svg.setAttribute("fill", "none"); // small and unfilled even with no stylesheet
 		svg.setAttribute("aria-hidden", "true");
 		const path = doc.createElementNS(this.SVG_NS, "path");
 		path.setAttribute("d", d);
