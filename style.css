@@ -72,6 +72,16 @@
 	font-size: 13px;
 }
 
+/* Zotero gives every button 28px and every text box 26px; these size to their text. */
+.dpc-chip,
+.dpc-chip-new,
+.dpc-map-row {
+	box-sizing: border-box;
+	height: auto;
+	min-height: 0;
+	max-height: none;
+}
+
 .dpc-chips {
 	display: flex;
 	flex-wrap: wrap;
@@ -174,6 +184,7 @@
 	background: transparent;
 	border: 0;
 	border-inline-start: 3px solid transparent;
+	border-radius: 0;
 	cursor: pointer;
 }
 
