@@ -208,6 +208,7 @@ DPCReader = {
 			try {
 				const item = Zotero.Items.get(id);
 				if (!item || !item.isAnnotation()) continue;
+				if (event === "add") DPCPane.fileNew(item).catch((e) => Zotero.logError(e));
 				const payload = DPCLogic.eventFor({
 					notifierEvent: event,
 					annotationKey: item.key,

@@ -1,6 +1,7 @@
 // DPC Palette: a section in the reader's item pane, one row per meaning in
 // Bradley's colour code (palette-data.js, generated from dpc/colours.py).
-// Left button: the highlighter in that colour. Right button: a note in it.
+// Left button: the highlighter in that colour. Middle: a note in it. Right: a box to draw
+// round a figure.
 // Clicking the lit button again puts the reader back on the pointer.
 //
 // The tool is set through the reader's own setTool({type, color}), reached as
@@ -161,10 +162,12 @@ DPCPalette = {
 			label.className = "dpc-palette-label";
 			label.textContent = row.label;
 			label.title = row.meaning;
-			line.append(label, this.button(doc, row, "highlight"), this.button(doc, row, "note"));
+			line.append(label, this.button(doc, row, "highlight"), this.button(doc, row, "note"),
+				this.button(doc, row, "image"));
 			list.append(line);
 		}
 		body.replaceChildren(list);
+		DPCPane.render(doc, body);
 	},
 
 	button(doc, row, type) {
@@ -173,21 +176,22 @@ DPCPalette = {
 		button.className = `dpc-palette-btn dpc-palette-${type}`;
 		button.dataset.key = key;
 		button.style.setProperty("--dpc-colour", row.hex);
-		const what = type === "highlight" ? "Highlight" : "Note";
+		const what = { highlight: "Highlight", note: "Note", image: "Box a figure" }[type];
 		button.title = `${what}: ${row.label} (${row.meaning})`;
 		button.setAttribute("aria-label", `${what} in ${row.name}, ${row.label}`);
 		button.setAttribute("aria-pressed", String(this.active === key));
-		if (type === "note") button.append(this.noteGlyph(doc));
+		if (type === "note") button.append(this.glyph(doc, "M2 2h12v8l-4 4H2z M10 14v-4h4"));
+		if (type === "image") button.append(this.glyph(doc, "M2 3h12v10H2z M2 11l4-4 3 3 2-2 3 3"));
 		button.addEventListener("click", () => this.choose(doc, type, row.hex));
 		return button;
 	},
 
-	noteGlyph(doc) {
+	glyph(doc, d) {
 		const svg = doc.createElementNS(this.SVG_NS, "svg");
 		svg.setAttribute("viewBox", "0 0 16 16");
 		svg.setAttribute("aria-hidden", "true");
 		const path = doc.createElementNS(this.SVG_NS, "path");
-		path.setAttribute("d", "M2 2h12v8l-4 4H2z M10 14v-4h4");
+		path.setAttribute("d", d);
 		svg.append(path);
 		return svg;
 	},

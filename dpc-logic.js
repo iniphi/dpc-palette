@@ -149,9 +149,91 @@ var DPCLogic = (function () {
 		return p === null ? "9" : String(p);
 	}
 
+	// ---- destinations and the reading map (0.5.0) ----------------------------
+
+	const DEST_PREFIX = "for:";
+	const DEFAULT_WPM = 200;
+
+	function cleanDestination(name) {
+		return typeof name === "string" ? name.replace(/\s+/g, " ").trim().slice(0, 40) : "";
+	}
+
+	function destinationTag(name) {
+		return DEST_PREFIX + cleanDestination(name);
+	}
+
+	// The list plus one name; the same name in another case is not added twice.
+	function addDestination(list, name) {
+		const n = cleanDestination(name);
+		if (!n || list.some((d) => d.toLowerCase() === n.toLowerCase())) return list;
+		return [...list, n];
+	}
+
+	// The stored preference (JSON text) as a clean list; anything unreadable is an empty list.
+	function parseDestinations(text) {
+		try {
+			const raw = JSON.parse(text || "[]");
+			return Array.isArray(raw) ? raw.reduce(addDestination, []) : [];
+		} catch (e) {
+			return [];
+		}
+	}
+
+	// File a new mark for the lit destination? Never the companion's grey, never a mark in
+	// another reader, never one that is not newly made (it came in by sync).
+	function shouldFile({ colour, sameReader, ageMs, recentMs }) {
+		return norm(colour) !== "#aaaaaa" && sameReader === true && ageMs <= recentMs;
+	}
+
+	function clampWpm(n) {
+		const v = Number(n);
+		return Number.isFinite(v) && v > 0 ? Math.min(600, Math.max(75, Math.round(v))) : DEFAULT_WPM;
+	}
+
+	// A map file's text, or null when it is not one we can draw.
+	function parseMap(text) {
+		let m;
+		try {
+			m = JSON.parse(text);
+		} catch (e) {
+			return null;
+		}
+		const ok = m && m.version === 1 && Array.isArray(m.pages) && m.pages.length
+			&& m.pages.every(Number.isFinite) && Number.isFinite(m.body_end) && m.body_end > 0 && Array.isArray(m.sections);
+		return ok ? m : null;
+	}
+
+	// Where the reader is, in words: halfway down the page on screen. Sections run from their
+	// own start to the next one's; words before the first section count as its lead-in.
+	function progress(map, pageIndex, wpm) {
+		const i = Math.min(Math.max(pageIndex, 0), map.pages.length - 1);
+		const before = map.pages.slice(0, i).reduce((a, b) => a + b, 0);
+		const pos = before + map.pages[i] / 2;
+		const end = map.body_end;
+		const here = Math.min(pos, end);
+		const starts = map.sections.length ? map.sections : [{ title: "The paper", page: 0, gist: "", at: 0 }];
+		const spans = starts.map((s, n) => {
+			const from = n === 0 ? 0 : s.at;
+			const to = n + 1 < starts.length ? starts[n + 1].at : end;
+			const words = Math.max(to - from, 0);
+			const done = words ? Math.min(Math.max((here - from) / words, 0), 1) : (here >= to ? 1 : 0);
+			const state = pos >= end || here >= to ? "done" : (here >= from ? "now" : "next");
+			return { title: s.title, page: s.page, gist: s.gist || "", words, done, state, minutes: words / wpm };
+		});
+		return { inEnd: pos >= end, percent: Math.round((here / end) * 100), minutesLeft: (end - here) / wpm,
+			segments: spans, sections: map.sections.length ? spans : [] };
+	}
+
+	function minutesText(minutes) {
+		if (minutes < 1) return "under 1 min";
+		if (minutes < 60) return `${Math.round(minutes)} min`;
+		return `${Math.floor(minutes / 60)} h ${Math.round(minutes % 60)} min`;
+	}
+
 	return { DEFAULT_PORT, PORT_PREF, norm, wakes, nameFor, rowForKey, eventFor, buildPayload,
 		finishPayload, eventURL, highlightFrom, isPlainDigit,
-		priorityOf, setPriority, clearPriority, priorityLabel, prioritySortKey };
+		priorityOf, setPriority, clearPriority, priorityLabel, prioritySortKey,
+		destinationTag, addDestination, parseDestinations, shouldFile, clampWpm, parseMap, progress, minutesText };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = DPCLogic;

@@ -8,8 +8,8 @@ var DPC_PALETTE = [
 	},
 	{
 		"name": "orange",
-		"label": "Second reading",
-		"meaning": "new or interesting on a second reading",
+		"label": "Don't buy it",
+		"meaning": "I don't buy this",
 		"hex": "#f19837"
 	},
 	{
@@ -43,4 +43,4 @@ var DPC_PALETTE = [
 		"hex": "#5fb236"
 	}
 ];
-var DPC_WAKE_HEX = ["#ff6666", "#5fb236", "#a28ae5", "#e56eee"];
+var DPC_WAKE_HEX = ["#ff6666", "#5fb236", "#a28ae5", "#e56eee", "#f19837"];

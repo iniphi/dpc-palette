@@ -2,6 +2,7 @@
 var DPCPalette;
 var DPCReader;
 var DPCLogic;
+var DPCPane;
 
 function startup({ id, version, rootURI }) {
 	Zotero.debug(`DPC Palette: starting ${version}`);
@@ -9,6 +10,7 @@ function startup({ id, version, rootURI }) {
 	Services.scriptloader.loadSubScript(rootURI + "dpc-logic.js");
 	Services.scriptloader.loadSubScript(rootURI + "palette.js");
 	Services.scriptloader.loadSubScript(rootURI + "reader-hooks.js");
+	Services.scriptloader.loadSubScript(rootURI + "reading-pane.js");
 	DPCPalette.init({ id, version, rootURI });
 	DPCPalette.addToAllWindows();
 	DPCPalette.register();
@@ -27,11 +29,13 @@ function onMainWindowUnload({ window }) {
 function shutdown() {
 	Zotero.debug("DPC Palette: shutting down");
 	DPCReader.unregister();
+	DPCPane.stopAll();
 	DPCPalette.unregister();
 	DPCPalette.removeFromAllWindows();
 	DPCReader = undefined;
 	DPCPalette = undefined;
 	DPCLogic = undefined;
+	DPCPane = undefined;
 }
 
 function install() {}
